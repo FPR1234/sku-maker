@@ -1,7 +1,7 @@
 import random
 
-# Para añadir un modelo, color o degradado nuevo, solo añade una línea
-# en el diccionario que toca. Todo lo demás funciona solo.
+# Para añadir un modelo, color, degradado o talla nuevo, solo añade una
+# línea en el diccionario que toca. Todo lo demás funciona solo.
 
 # Modelos: nombre -> código
 MODELOS = {
@@ -38,92 +38,92 @@ COLORES = {
 
 # Degradados (solo para el modelo "degradado"): colores -> código
 DEGRADADOS = {
-    "carbon-verde": "BK-GR",
-    "blanco-azul": "WH-BL",
-    "rosa-blanco": "PK-WH",
-    "rosa-azul": "PK-BL",
+    "carbon-verde": "-BK-GR",
+    "blanco-azul": "-WH-BL",
+    "rosa-blanco": "-PK-WH",
+    "rosa-azul": "-PK-BL",
 }
 
 # Tallas: talla -> código
-TALLAS = {
+TALLAS_ADULTOS = {
     "36-37": "67",
     "38-39": "89",
     "40-41": "01",
     "42-43": "23",
     "44-45": "45",
 }
-TALLAS_ADULTOS = ["67", "89", "01", "23", "45"]
-TALLAS_NIÑOS = ["14", "15", "16", "17", "18", "19", "20", "21", "22"]
+TALLAS_NIÑOS = {t: t for t in ["14", "15", "16", "17", "18", "19", "20", "21", "22"]}
+TALLAS = {**TALLAS_ADULTOS, **TALLAS_NIÑOS}
+
+# Barcodes ya generados en esta sesión, para no repetir ninguno
+barcodes_usados = set()
 
 
 def nuevo_barcode():
-    return random.randint(1000000000000, 9999999999999)
+    """Devuelve un barcode de 13 cifras que no se ha usado en esta sesión."""
+    while True:
+        barcode = random.randint(1000000000000, 9999999999999)
+        if barcode not in barcodes_usados:
+            barcodes_usados.add(barcode)
+            return barcode
 
 
-def imprimir_tallas(sku, tallas, titulo):
+def preguntar(pregunta, opciones):
+    """Pregunta hasta que la respuesta sea una de las opciones válidas."""
+    while True:
+        respuesta = input(pregunta).strip().lower()
+        if respuesta in opciones:
+            return respuesta
+        print(f"'{respuesta}' no es válido. Opciones: {', '.join(opciones)}")
+
+
+def preguntar_numero(pregunta):
+    """Pregunta hasta que la respuesta sea un número entero positivo."""
+    while True:
+        respuesta = input(pregunta).strip()
+        if respuesta.isdigit() and int(respuesta) > 0:
+            return int(respuesta)
+        print("Escribe un número mayor que 0.")
+
+
+def preguntar_color(modelo):
+    """Devuelve el código de color (o de degradado si el modelo es degradado)."""
+    if modelo == "degradado":
+        return DEGRADADOS[preguntar("¿De qué color a qué color se degrada? ", DEGRADADOS)]
+    return COLORES[preguntar("¿Qué color es? ", COLORES)]
+
+
+def imprimir_tallas(sku, tallas):
     """Imprime un SKU por talla y después un barcode por talla."""
-    for talla in tallas:
-        print(f"{sku}{talla}")
-    print(titulo + "\n")
+    for codigo in tallas.values():
+        print(f"{sku}{codigo}")
+    print("Barcodes:\n")
     for _ in tallas:
         print(nuevo_barcode())
 
 
-sku = "SHAR"
-modelo = ""
-
 while True:
-    repe = input("Quieres hacer el producto entero, solo uno?? (introduce *entero*, *uno*) ")
+    repe = preguntar("¿Quieres hacer el producto entero o solo uno? (introduce *entero*, *uno*) ",
+                     ["entero", "uno"])
+    modelo = preguntar("¿Qué modelo es? ", MODELOS)
+    base = "SHAR" + MODELOS[modelo]
 
     if repe == "uno":
-        modelo = input("Que modelo es? ")
-        sku += MODELOS.get(modelo, "")
-
-        color = input("Que color es? ")
-        if modelo == "degradado":
-            cambioColor = input("¿De que color a que color se degrada? ")
-            sku += DEGRADADOS.get(cambioColor, "")
-        else:
-            sku += COLORES.get(color, "")
-
-        talla = input("Que talla es? ")
-        sku += TALLAS.get(talla, "")
-        print(sku)
+        sku = base + preguntar_color(modelo)
+        talla = preguntar("¿Qué talla es? ", TALLAS)
+        print(sku + TALLAS[talla])
         print(nuevo_barcode())
+    else:
+        edad = preguntar("¿Este producto es para adultos o niños? (selecciona *adultos*, *niños*) ",
+                         ["adultos", "niños"])
+        tallas = TALLAS_ADULTOS if edad == "adultos" else TALLAS_NIÑOS
+        contadorColor = preguntar_numero("¿Cuántos colores tiene este producto? ")
+        for i in range(contadorColor):
+            sku = base + preguntar_color(modelo)
+            imprimir_tallas(sku, tallas)
 
-    if repe == "entero":
-        modelo = input("¿Qué modelo estás buscando hacer los SKU's? ")
-        if modelo in MODELOS:
-            sku += MODELOS[modelo]
-            edad = input("¿Este producto es para adultos o niños? (selciona *adultos*, *niños*) ")
-            contadorColor = int(input("¿Cuantos colores tiene este producto? "))
-            for i in range(contadorColor):
-                sku = "SHAR" + MODELOS[modelo]
-                if modelo == "degradado":
-                    cambioColor = input("¿De que color a que color se degrada? ")
-                    sku += DEGRADADOS.get(cambioColor, "")
-                else:
-                    nuevocolor = input("Color ")
-                    sku += COLORES.get(nuevocolor, "")
-
-                if edad == "adultos":
-                    imprimir_tallas(sku, TALLAS_ADULTOS, "Barcodes: ")
-                elif edad == "niños":
-                    imprimir_tallas(sku, TALLAS_NIÑOS, "Barcodes:")
-    elif modelo not in MODELOS:
-        print("Este modelo no esta registrado. Porfavor regístralo correctamente" )
-        guiaProducto = input("¿Quieres saber como se registra un producto nuevo? ")
-        if guiaProducto == "si":
-            print("Guía para resgistrar un producto nuevo:")
-            print("- Haz copy paste de un producto en el if statement de un solo SKU y cambia todas las abreviaciones a las que quieras")
-            print("- Haz copy paste de un producto en el if statement del SKU entero y cambia todas las abreviaciones a las que quieras")
-        guiaColor = input("¿Quieres saber como se registra un color nuevo?")
-        if guiaColor == "si":
-            print("Guía para resgistrar un color nuevo:")
-            print("- Haz copy paste de un color en el if statement de un solo SKU y cambia todas las abreviaciones a las que quieras")
-            print("- Haz copy paste de un color en el if statement del SKU entero y cambia todas las abreviaciones a las que quieras")
-
-    print("IMPORTANTE: Revisa porfavor que el barcode sea diferente a las demás")
-    usar = input("¿Quieres volver a usar el SKU maker? ")
-    if usar != "si":
+    print("Si falta un modelo, color o talla, añádelo en su diccionario al principio del código.")
+    print("IMPORTANTE: los barcodes no se repiten en esta sesión, pero revisa que no estén ya usados en productos anteriores.")
+    usar = input("¿Quieres volver a usar el SKU maker? ").strip().lower()
+    if usar != "si" and usar != "sí":
         break
